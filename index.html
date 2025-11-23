@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>THE CYBER HUB</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=VT323&display=swap');
+
+        :root {
+            --neon-green: #00ff41;
+            --dark-bg: #050505;
+            --glass-bg: rgba(0, 20, 0, 0.7);
+        }
+
+        body {
+            background-color: var(--dark-bg);
+            color: var(--neon-green);
+            font-family: 'Share Tech Mono', monospace;
+            overflow-x: hidden;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* --- Background Effects --- */
+        #matrix-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.3;
+        }
+
+        .scanlines {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                to bottom,
+                rgba(255,255,255,0),
+                rgba(255,255,255,0) 50%,
+                rgba(0,0,0,0.2) 50%,
+                rgba(0,0,0,0.2)
+            );
+            background-size: 100% 4px;
+            z-index: 50;
+            pointer-events: none;
+            opacity: 0.6;
+        }
+
+        .vignette {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, rgba(0,0,0,0) 60%, rgba(0,0,0,0.8) 100%);
+            z-index: 49;
+            pointer-events: none;
+        }
+
+        /* --- Animations --- */
+        @keyframes neonPulse {
+            0%, 100% { box-shadow: 0 0 5px var(--neon-green), 0 0 10px var(--neon-green); text-shadow: 0 0 5px var(--neon-green); }
+            50% { box-shadow: 0 0 20px var(--neon-green), 0 0 30px var(--neon-green); text-shadow: 0 0 15px var(--neon-green); }
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+            20%, 40%, 60%, 80% { transform: translateX(5px); }
+        }
+
+        @keyframes glitch {
+            0% { text-shadow: 2px 2px 0px #f0f, -2px -2px 0px #0ff; }
+            25% { text-shadow: -2px 2px 0px #f0f, 2px -2px 0px #0ff; }
+            50% { text-shadow: 2px -2px 0px #f0f, -2px 2px 0px #0ff; }
+            75% { text-shadow: -2px -2px 0px #f0f, 2px 2px 0px #0ff; }
+            100% { text-shadow: 2px 2px 0px #f0f, -2px -2px 0px #0ff; }
+        }
+
+        .animate-neon-pulse {
+            animation: neonPulse 2s infinite;
+        }
+
+        .animate-float {
+            animation: float 4s ease-in-out infinite;
+        }
+
+        .animate-shake {
+            animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        .glitch-text {
+            animation: glitch 1s infinite linear alternate-reverse;
+        }
+
+        .cursor-blink {
+            animation: blink 1s step-end infinite;
+        }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        /* --- Components --- */
+        .cyber-btn {
+            background: transparent;
+            border: 2px solid var(--neon-green);
+            color: var(--neon-green);
+            padding: 0.75rem 2rem;
+            font-family: 'Share Tech Mono', monospace;
+            text-transform: uppercase;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(0, 255, 65, 0.3);
+        }
+
+        .cyber-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0, 255, 65, 0.4), transparent);
+            transition: 0.5s;
+        }
+
+        .cyber-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px var(--neon-green), inset 0 0 10px var(--neon-green);
+            text-shadow: 0 0 8px var(--neon-green);
+            background-color: rgba(0, 255, 65, 0.1);
+        }
+
+        .cyber-btn:hover::before {
+            left: 100%;
+        }
+        
+        .cyber-btn:active {
+            transform: scale(0.95);
+        }
+
+        .cyber-input {
+            background: rgba(0, 0, 0, 0.8);
+            border: 1px solid #333;
+            color: var(--neon-green);
+            font-family: 'Share Tech Mono';
+            padding: 10px;
+            width: 100%;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        .cyber-input:focus {
+            border-color: var(--neon-green);
+            box-shadow: 0 0 10px var(--neon-green);
+        }
+
+        .cyber-card {
+            background: var(--glass-bg);
+            border: 1px solid var(--neon-green);
+            box-shadow: 0 0 15px rgba(0, 255, 65, 0.1);
+            backdrop-filter: blur(5px);
+        }
+
+        /* --- Social Buttons --- */
+        .social-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 20px;
+            border: 1px solid var(--neon-green);
+            color: var(--neon-green);
+            transition: all 0.3s;
+            background: rgba(0,0,0,0.5);
+            text-decoration: none;
+            margin: 5px;
+        }
+
+        .social-btn:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 0 15px var(--neon-green);
+            background: rgba(0, 255, 65, 0.2);
+        }
+
+        .social-btn i, .social-btn svg {
+            transition: transform 0.3s;
+        }
+
+        .social-btn:hover i, .social-btn:hover svg {
+            transform: rotate(15deg);
+        }
+
+        /* --- Utilities --- */
+        .hidden-section {
+            display: none;
+            opacity: 0;
+            transition: opacity 0.5s ease-in-out;
+        }
+
+        .visible-section {
+            display: flex;
+            opacity: 1;
+        }
+        
+        .fade-in-up {
+            animation: fadeInUp 0.8s ease-out forwards;
+            opacity: 0;
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #000; }
+        ::-webkit-scrollbar-thumb { background: #003300; border: 1px solid var(--neon-green); }
+        ::-webkit-scrollbar-thumb:hover { background: var(--neon-green); }
+
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Background Elements -->
+    <canvas id="matrix-canvas"></canvas>
+    <div class="scanlines"></div>
+    <div class="vignette"></div>
+
+    <!-- Main Content Container -->
+    <main id="main-container" class="relative z-10 flex-grow flex items-center justify-center p-4">
+
+        <!-- LANDING SCREEN -->
+        <section id="landing-screen" class="visible-section flex-col items-center justify-center w-full max-w-md text-center">
+            
+            <button id="system-access-btn" class="cyber-btn text-2xl animate-neon-pulse mb-8" onclick="revealPassword()">
+                [ SYSTEM ACCESS ]
+            </button>
+
+            <div id="password-container" class="hidden w-full transition-all duration-500 transform -translate-y-4 opacity-0">
+                <p class="mb-2 text-sm text-green-400 tracking-widest">ENTER PASSCODE</p>
+                <input type="password" id="password-input" class="cyber-input text-center text-xl mb-4" placeholder="••••••••••••••••">
+                <button onclick="checkPassword()" class="cyber-btn w-full text-sm">[ UNLOCK ]</button>
+                <p id="error-msg" class="text-red-500 mt-4 h-6 text-sm font-bold"></p>
+            </div>
+
+        </section>
+
+        <!-- PAGE 1: WELCOME -->
+        <section id="welcome-screen" class="hidden-section flex-col items-center w-full max-w-4xl text-center">
+            
+            <!-- Hacker Boy Logo (Using SVG/Lucide) -->
+            <div class="animate-float mb-6">
+                <div class="w-32 h-32 rounded-full border-2 border-[var(--neon-green)] flex items-center justify-center bg-black shadow-[0_0_30px_rgba(0,255,65,0.3)] relative mx-auto">
+                    <i data-lucide="terminal" class="w-16 h-16 text-[var(--neon-green)]"></i>
+                </div>
+            </div>
+
+            <h1 id="welcome-heading" class="text-4xl md:text-6xl font-bold mb-6 min-h-[4rem] text-[var(--neon-green)]" style="text-shadow: 0 0 10px rgba(0,255,65,0.8);">
+                <!-- Typewriter text goes here -->
+            </h1>
+
+            <div class="cyber-card p-6 md:p-8 mb-8 text-lg leading-relaxed text-gray-300 max-w-2xl mx-auto fade-in-up" style="animation-delay: 1s;">
+                <p>
+                    <strong class="text-[var(--neon-green)]">THE CYBER HUB</strong> is a community-driven learning platform where beginners learn Termux and basic cybersecurity tools in a <span class="text-white font-bold">legal, safe, and ethical way</span>.
+                </p>
+                <br>
+                <p>
+                    We provide simulated labs, practice modules, and educational training so users can confidently develop real-world cybersecurity skills without any risks.
+                </p>
+            </div>
+
+            <div class="flex flex-col md:flex-row gap-4 justify-center items-center w-full fade-in-up" style="animation-delay: 1.5s;">
+                <button onclick="navigateTo('skills-screen')" class="cyber-btn">
+                    [ Go to Skills Page ]
+                </button>
+            </div>
+
+            <!-- Socials -->
+            <div class="flex flex-wrap justify-center gap-4 mt-8 fade-in-up" style="animation-delay: 2s;">
+                <a href="https://www.instagram.com/the__cyber_hub?igsh=MWQxNnA4cXJtN3NzdA==" target="_blank" class="social-btn">
+                    <i data-lucide="instagram" class="w-5 h-5"></i> Instagram
+                </a>
+                <a href="https://t.me/+A08WvJaH_Hg3MGQ1" target="_blank" class="social-btn">
+                    <i data-lucide="send" class="w-5 h-5"></i> Telegram Channel
+                </a>
+                <a href="https://t.me/+r0OboOxGkuAxOTE1" target="_blank" class="social-btn">
+                    <i data-lucide="wrench" class="w-5 h-5"></i> Tools Channel
+                </a>
+            </div>
+
+        </section>
+
+        <!-- PAGE 2: SKILLS -->
+        <section id="skills-screen" class="hidden-section flex-col items-center w-full max-w-4xl">
+            
+            <h2 class="text-4xl md:text-5xl font-bold mb-8 glitch-text text-center w-full">Skills You Will Learn</h2>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 w-full mb-8">
+                <!-- Skills populated by JS for staggered animation -->
+                <ul id="skills-list" class="col-span-1 md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4 text-left">
+                    <!-- JS inserts here -->
+                </ul>
+            </div>
+
+            <div class="flex flex-col md:flex-row gap-4 justify-center items-center w-full mt-4">
+                <button onclick="navigateTo('about-screen')" class="cyber-btn">
+                    [ Go to About Page ]
+                </button>
+            </div>
+
+            <!-- Footer Socials Mini -->
+            <div class="flex justify-center gap-4 mt-8 border-t border-green-900 pt-4 w-full max-w-lg">
+                <a href="https://www.instagram.com/the__cyber_hub?igsh=MWQxNnA4cXJtN3NzdA==" target="_blank" class="text-green-600 hover:text-[var(--neon-green)] transition-colors"><i data-lucide="instagram"></i></a>
+                <a href="https://t.me/+A08WvJaH_Hg3MGQ1" target="_blank" class="text-green-600 hover:text-[var(--neon-green)] transition-colors"><i data-lucide="send"></i></a>
+                <a href="https://t.me/+r0OboOxGkuAxOTE1" target="_blank" class="text-green-600 hover:text-[var(--neon-green)] transition-colors"><i data-lucide="wrench"></i></a>
+            </div>
+
+        </section>
+
+        <!-- PAGE 3: ABOUT -->
+        <section id="about-screen" class="hidden-section flex-col items-center w-full max-w-4xl">
+            
+            <h2 id="about-heading" class="text-4xl font-bold mb-8 text-center min-h-[3rem]"></h2>
+
+            <div class="w-full space-y-6">
+                <!-- Mission -->
+                <div class="cyber-card p-6 fade-in-up" style="animation-delay: 0.2s;">
+                    <h3 class="text-xl font-bold mb-2 border-b border-green-800 pb-2">Our Mission</h3>
+                    <p class="text-gray-300">We are dedicated to teaching beginners safe, legal, and ethical cybersecurity concepts. Our mission is to ensure learners use their skills responsibly while always respecting the law, ethics, and platform policies.</p>
+                </div>
+
+                <!-- Disclaimer -->
+                <div class="cyber-card p-6 fade-in-up" style="animation-delay: 0.4s;">
+                    <h3 class="text-xl font-bold mb-2 border-b border-green-800 pb-2 text-yellow-400">⚠️ Disclaimer</h3>
+                    <ul class="list-disc list-inside text-gray-300 space-y-2 text-sm md:text-base">
+                        <li>The channel does not promote any illegal activities, harmful tools, or banned items.</li>
+                        <li>If words like "guns" appear anywhere, they refer only to <span class="text-[var(--neon-green)]">BGMI in-game virtual items</span>, not real weapons.</li>
+                        <li>Always obtain written permission before testing any real server, device, or network.</li>
+                        <li>We provide only simulated training, educational guides, and learning resources.</li>
+                        <li>All platform policies are strictly respected.</li>
+                    </ul>
+                </div>
+
+                <!-- Telegram Message -->
+                <div class="cyber-card p-6 fade-in-up border-l-4 border-l-[var(--neon-green)]" style="animation-delay: 0.6s;">
+                    <h3 class="text-xl font-bold mb-2 text-[var(--neon-green)]">Message for Telegram Team</h3>
+                    <p class="text-xs md:text-sm text-gray-400 italic">
+                        "Dear Telegram Team, This platform and its linked Telegram channels are created solely for gaming education, cybersecurity awareness, and ethical learning. We do not promote illegal activities, harmful tools, or real-world weapons. If words like 'guns' are used anywhere, they refer only to BGMI's virtual in-game items. We fully respect and follow all of Telegram’s platform policies. Thank you for understanding."
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap justify-center gap-4 mt-8 fade-in-up" style="animation-delay: 0.8s;">
+                <a href="https://www.instagram.com/the__cyber_hub?igsh=MWQxNnA4cXJtN3NzdA==" target="_blank" class="social-btn">
+                    <i data-lucide="instagram" class="w-4 h-4"></i> Follow
+                </a>
+                <a href="https://t.me/+A08WvJaH_Hg3MGQ1" target="_blank" class="social-btn">
+                    <i data-lucide="send" class="w-4 h-4"></i> Join Telegram
+                </a>
+                <a href="https://t.me/+r0OboOxGkuAxOTE1" target="_blank" class="social-btn">
+                    <i data-lucide="wrench" class="w-4 h-4"></i> Tools
+                </a>
+            </div>
+
+            <button onclick="navigateTo('welcome-screen')" class="mt-8 text-xs text-gray-500 hover:text-[var(--neon-green)] transition-colors">
+                [ Return to Home ]
+            </button>
+
+        </section>
+
+    </main>
+
+    <script>
+        // Initialize Icons
+        lucide.createIcons();
+
+        // --- Matrix Rain Effect ---
+        const canvas = document.getElementById('matrix-canvas');
+        const ctx = canvas.getContext('2d');
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const characters = '01'; // Binary theme as requested
+        const fontSize = 16;
+        const columns = canvas.width / fontSize;
+        const drops = [];
+
+        for(let x = 0; x < columns; x++) {
+            drops[x] = 1;
+        }
+
+        function drawMatrix() {
+            ctx.fillStyle = 'rgba(5, 5, 5, 0.05)'; // Fade effect
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = '#0F0'; // Green text
+            ctx.font = fontSize + 'px monospace';
+
+            for(let i = 0; i < drops.length; i++) {
+                const text = characters.charAt(Math.floor(Math.random() * characters.length));
+                // Random opacity for depth
+                ctx.globalAlpha = Math.random() * 0.5 + 0.1;
+                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+                ctx.globalAlpha = 1.0;
+
+                if(drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                    drops[i] = 0;
+                }
+                drops[i]++;
+            }
+        }
+        
+        setInterval(drawMatrix, 50);
+
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+
+        // --- Logic & Interactions ---
+
+        const CORRECT_PASSWORD = "[#THE_#CYBER@#HUB]";
+        
+        const screens = {
+            landing: document.getElementById('landing-screen'),
+            welcome: document.getElementById('welcome-screen'),
+            skills: document.getElementById('skills-screen'),
+            about: document.getElementById('about-screen')
+        };
+
+        // Reveal Password Input
+        function revealPassword() {
+            const btn = document.getElementById('system-access-btn');
+            const container = document.getElementById('password-container');
+            const input = document.getElementById('password-input');
+            
+            // Hide main button slightly or change style
+            btn.style.display = 'none';
+
+            // Show container
+            container.classList.remove('hidden');
+            // Small timeout to allow removing 'hidden' to register before transition
+            setTimeout(() => {
+                container.classList.remove('opacity-0', '-translate-y-4');
+                input.focus();
+            }, 50);
+        }
+
+        // Check Password
+        function checkPassword() {
+            const input = document.getElementById('password-input');
+            const errorMsg = document.getElementById('error-msg');
+            const container = document.getElementById('password-container');
+
+            if (input.value === CORRECT_PASSWORD) {
+                // Success
+                errorMsg.innerText = "ACCESS GRANTED...";
+                errorMsg.className = "text-green-500 mt-4 h-6 text-sm font-bold blinking";
+                setTimeout(() => {
+                    navigateTo('welcome-screen');
+                }, 1000);
+            } else {
+                // Failure
+                container.classList.add('animate-shake');
+                input.style.borderColor = "red";
+                errorMsg.innerText = "Wrong Password – Please Try Again";
+                
+                setTimeout(() => {
+                    container.classList.remove('animate-shake');
+                    input.style.borderColor = "#333"; // reset border
+                    input.value = "";
+                }, 500);
+            }
+        }
+
+        // Enable Enter key for password
+        document.getElementById('password-input').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                checkPassword();
+            }
+        });
+
+
+        // Navigation Logic
+        function navigateTo(screenId) {
+            // Hide all screens
+            Object.values(screens).forEach(screen => {
+                screen.classList.remove('visible-section');
+                screen.classList.add('hidden-section');
+                screen.style.display = 'none'; // Force hide
+            });
+
+            // Show target screen
+            const target = document.getElementById(screenId);
+            target.style.display = 'flex';
+            
+            // Small delay to allow display flex to apply before opacity transition
+            setTimeout(() => {
+                target.classList.remove('hidden-section');
+                target.classList.add('visible-section');
+            }, 10);
+
+            // Trigger specific page animations
+            if (screenId === 'welcome-screen') {
+                typeWriter("Welcome to THE CYBER HUB Rro!", "welcome-heading");
+            } else if (screenId === 'skills-screen') {
+                loadSkills();
+            } else if (screenId === 'about-screen') {
+                typeWriter("About THE CYBER HUB Rro!", "about-heading");
+            }
+        }
+
+        // Typewriter Effect
+        function typeWriter(text, elementId) {
+            const el = document.getElementById(elementId);
+            el.innerHTML = "";
+            let i = 0;
+            const speed = 50; 
+
+            function typing() {
+                if (i < text.length) {
+                    el.innerHTML += text.charAt(i);
+                    i++;
+                    setTimeout(typing, speed);
+                } else {
+                    el.innerHTML += '<span class="cursor-blink">_</span>';
+                }
+            }
+            typing();
+        }
+
+        // Skills Data & Rendering
+        const skillsData = [
+            "App Development",
+            "Network Scanning (Safe & Legal)",
+            "Termux Tools (Educational Use Only)",
+            "Telegram Bot Development",
+            "Ethical Cybersecurity Basics",
+            "Shell Commands & Automation",
+            "Cyber Hygiene",
+            "Simulated Labs & Practice Modules",
+            "And many other important cybersecurity topics"
+        ];
+
+        function loadSkills() {
+            const list = document.getElementById('skills-list');
+            list.innerHTML = ""; // Clear existing
+            
+            skillsData.forEach((skill, index) => {
+                const li = document.createElement('li');
+                li.className = "cyber-card p-4 hover:bg-green-900 hover:bg-opacity-20 transition-all duration-300 flex items-center gap-3 fade-in-up";
+                li.style.animationDelay = `${index * 0.15}s`; // Stagger effect
+                
+                li.innerHTML = `
+                    <i data-lucide="chevron-right" class="text-[var(--neon-green)] w-4 h-4"></i>
+                    <span>${skill}</span>
+                `;
+                list.appendChild(li);
+            });
+            lucide.createIcons();
+        }
+
+    </script>
+</body>
+</html>
